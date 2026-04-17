@@ -167,6 +167,10 @@ FortiClient GUI / `scutil` may still show disconnected when using `openfortivpn`
 1. For repos under `~/Dev/intelepeer.ai/`, **default to VPN + `glab`** unless the user opts out.
 2. Before deep-diving GitLab auth errors, **check tunnel state** (`ppp0`, processes, routes).
 
+## Cursor slash commands (optional)
+
+If installed from this repo into `~/.cursor/commands/`, the user can run **`/vpn`** (with `on` / `off` in the message), **`/vpn-on`**, or **`/vpn-off`** in Cursor chat so the agent runs `ipvpn-connect` / `ipvpn-disconnect`. See `cursor/commands/*.md`.
+
 ## Source of truth
 
 Canonical scripts and menu bar app: **https://github.com/arturo-montesinos/openfortivpntray**

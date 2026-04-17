@@ -51,14 +51,20 @@ Override paths when needed:
 | `IPVPN_ENV_PATH` | Credentials file (default `~/.config/intelepeer-vpn/env`) |
 | `IPVPN_OPENFORTIVPN_BIN` | Full path to `openfortivpn` if not on `PATH` |
 
-## Cursor rule and skill (optional)
+## Cursor rule, skill, and slash commands (optional)
 
 This repo ships agent guidance under **`cursor/`**:
 
 - `cursor/rules/intelepeer-vpn-gitlab.mdc` — VPN-before-GitLab triage
 - `cursor/skills/intelepeer-fortivpn-auth/SKILL.md` — operational detail
+- `cursor/commands/` — reusable chat slash commands:
+  - **`/vpn`** — connect or disconnect from the text you add after the command (`on` / `off`, optional `dallas` / `denver`)
+  - **`/vpn-on`** — run `ipvpn-connect` (optional `dallas` / `denver` in the message)
+  - **`/vpn-off`** — run `ipvpn-disconnect`
 
-Copy them into your `~/.cursor/rules/` and `~/.cursor/skills/` or use the **[intelepeer-vpn-cursor-pack](https://github.com/arturo-montesinos/intelepeer-vpn-cursor-pack)** installer.
+Copy `cursor/rules/`, `cursor/skills/`, and `cursor/commands/` into `~/.cursor/` (same relative layout) or use the **[intelepeer-vpn-cursor-pack](https://github.com/arturo-montesinos/intelepeer-vpn-cursor-pack)** installer, which installs all of them.
+
+**Note:** Cursor maps `commands/foo.md` to **`/foo`**. There is no literal `/vpn on` file name; use **`/vpn`** and type **`on`** or **`off`** after it, or use **`/vpn-on`** / **`/vpn-off`** for one-click intents.
 
 ## Build from the command line
 
