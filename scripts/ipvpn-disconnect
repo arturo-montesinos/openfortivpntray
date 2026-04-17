@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+env_path="${IPVPN_ENV_PATH:-$HOME/.config/intelepeer-vpn/env}"
+sudo_pw_path="${IPVPN_SUDO_PW_PATH:-/tmp/intelepeer-vpn-sudo-pw}"
+config_path="${IPVPN_CONFIG_PATH:-/tmp/openfortivpn.conf}"
+log_path="${IPVPN_LOG_PATH:-/tmp/openfortivpn.log}"
+
+IPVPN_ENV_PATH="$env_path" IPVPN_SUDO_PW_PATH="$sudo_pw_path" python3 <<'PY'
+from pathlib import Path
+import os
+
+env_file = Path(os.environ["IPVPN_ENV_PATH"]).expanduser()
+vals = {}
+for line in env_file.read_text().splitlines():
+    if "=" in line and not line.lstrip().startswith("#"):
+        k, v = line.split("=", 1)
+        vals[k] = v
+Path(os.environ["IPVPN_SUDO_PW_PATH"]).write_text(vals["SUDO_PASSWORD"])
+PY
+
+chmod 600 "$sudo_pw_path"
+trap 'rm -f "$sudo_pw_path"' EXIT
+
+/usr/bin/sudo -S -k /bin/sh -c "pkill -INT -x openfortivpn 2>/dev/null || true; sleep 1; pkill -TERM -x openfortivpn 2>/dev/null || true; pkill -TERM -f '/usr/sbin/pppd.*ppp0' 2>/dev/null || true" < "$sudo_pw_path"
+rm -f "$config_path" "$log_path"
+
+for _ in {1..20}; do
+  ppp_up=0
+  ifconfig ppp0 >/dev/null 2>&1 && ppp_up=1
+  vpn_up=0
+  pgrep -x openfortivpn >/dev/null 2>&1 && vpn_up=1
+  if [[ "$ppp_up" -eq 0 && "$vpn_up" -eq 0 ]]; then
+    echo "Disconnected openfortivpn and cleaned up temp files."
+    exit 0
+  fi
+  sleep 1
+done
+
+echo "Tunnel or openfortivpn still present after wait; recheck processes/routes." >&2
+exit 1

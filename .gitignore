@@ -1,0 +1,18 @@
+.build/
+.swiftpm/
+DerivedData/
+.DS_Store
+OpenFortiVPNTray.app/
+
+# Secrets / local config (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# IDE / OS noise
+.idea/
+*.xcuserstate
+xcuserdata/

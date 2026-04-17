@@ -1,0 +1,43 @@
+---
+description: >-
+  IntelePeer Fortinet VPN triage before GitLab/internal remote failures.
+  Assume VPN may be required for work under ~/Dev/intelepeer.ai/ or when using
+  corporate GitLab. Use when git push, glab, or HTTPS GitLab errors occur.
+alwaysApply: true
+---
+
+# VPN-Aware Git Push / GitLab Remote Operations
+
+For work under `~/Dev/intelepeer.ai/`, assume corporate VPN may be required for GitLab (`git push`, `glab`, HTTPS remotes). Credential problems and "project not found" errors are often VPN outages, not bad tokens.
+
+## When to apply
+
+When remote operations fail with: could not be found, 403, 401, permission, SSL, Connection refused, timeout, or abrupt fatal from `https://gitlab.com/...`
+
+## Agent workflow (in order)
+
+1. **Classify** — If the error plausibly indicates reachability or enterprise GitLab access, treat as VPN-suspect before debugging tokens or URLs.
+
+2. **Check VPN state (read-only, no secrets)** — Prefer interface/process checks:
+   `ifconfig ppp0 2>/dev/null | head -1`
+   `pgrep -fl openfortivpn || true`
+   `pgrep -fl pppd || true`
+   `scutil --nc status` may show disconnected even when openfortivpn is up; trust ppp0 / processes when present.
+
+3. **If tunnel appears down — connect** — Do not print env contents or passwords:
+   - Preferred: `~/.local/bin/ipvpn-connect` (reads profile from `~/.config/intelepeer-vpn/profile`, or pass `dallas` / `denver`)
+   - Or: `~/.local/bin/ipvpn-set-profile dallas` then `~/.local/bin/ipvpn-connect`
+
+4. **Re-verify** — Re-run checks from step 2; poll ppp0 / pgrep briefly if connect is async.
+
+5. **Retry the remote operation once** (e.g. `git push -u origin <branch>` or the same `glab` command).
+
+6. **If still failing** — Then investigate auth (`glab auth status`), remote URL, and project access.
+
+## Security
+
+Never echo or log `FORTICLIENT_VPN_PASSWORD`, `SUDO_PASSWORD`, or token values. Prefer the `ipvpn-*` helpers over embedding passwords in shell one-liners.
+
+## Canonical operational detail
+
+Read the Cursor skill shipped with **openfortivpntray**: `cursor/skills/intelepeer-fortivpn-auth/SKILL.md` (or install via intelepeer-vpn-cursor-pack).

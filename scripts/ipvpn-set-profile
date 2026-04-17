@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+profile="${1:-}"
+selection_path="${IPVPN_PROFILE_PATH:-$HOME/.config/intelepeer-vpn/profile}"
+
+case "$profile" in
+  dallas|denver)
+    ;;
+  *)
+    echo "Usage: ipvpn-set-profile <dallas|denver>" >&2
+    exit 1
+    ;;
+esac
+
+mkdir -p "$(dirname "$selection_path")"
+printf '%s\n' "$profile" > "$selection_path"
+chmod 600 "$selection_path"
+
+echo "Saved VPN profile: $profile"

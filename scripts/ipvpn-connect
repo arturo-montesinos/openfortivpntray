@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+profile=""
+foreground=0
+verbose=0
+selection_path="${IPVPN_PROFILE_PATH:-$HOME/.config/intelepeer-vpn/profile}"
+env_path="${IPVPN_ENV_PATH:-$HOME/.config/intelepeer-vpn/env}"
+sudo_pw_path="${IPVPN_SUDO_PW_PATH:-/tmp/intelepeer-vpn-sudo-pw}"
+config_path="${IPVPN_CONFIG_PATH:-/tmp/openfortivpn.conf}"
+log_path="${IPVPN_LOG_PATH:-/tmp/openfortivpn.log}"
+
+openfortivpn_bin() {
+  if [[ -n "${IPVPN_OPENFORTIVPN_BIN:-}" ]]; then
+    echo "$IPVPN_OPENFORTIVPN_BIN"
+    return
+  fi
+  if command -v openfortivpn >/dev/null 2>&1; then
+    command -v openfortivpn
+    return
+  fi
+  for candidate in /opt/homebrew/bin/openfortivpn /usr/local/bin/openfortivpn; do
+    if [[ -x "$candidate" ]]; then
+      echo "$candidate"
+      return
+    fi
+  done
+  echo ""
+}
+
+for arg in "$@"; do
+  case "$arg" in
+    dallas|denver)
+      profile="$arg"
+      ;;
+    --foreground)
+      foreground=1
+      ;;
+    --verbose)
+      verbose=1
+      ;;
+    -h|--help)
+      echo "Usage: ipvpn-connect [dallas|denver] [--foreground] [--verbose]"
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if pgrep -x openfortivpn >/dev/null 2>&1; then
+  echo "openfortivpn is already running" >&2
+  exit 1
+fi
+
+if [[ -z "$profile" && -f "$selection_path" ]]; then
+  profile="$(tr -d '\r[:space:]' < "$selection_path")"
+fi
+
+if [[ -n "${profile:-}" ]]; then
+  profile="$(printf '%s' "$profile" | tr '[:upper:]' '[:lower:]')"
+fi
+
+case "${profile:-dallas}" in
+  dallas|denver)
+    profile="${profile:-dallas}"
+    ;;
+  *)
+    echo "Invalid stored profile '${profile}'. Falling back to dallas." >&2
+    profile="dallas"
+    ;;
+esac
+
+mkdir -p "$(dirname "$selection_path")"
+printf '%s\n' "$profile" > "$selection_path"
+chmod 600 "$selection_path"
+
+case "$profile" in
+  dallas)
+    host="dalcorpvpn.intelepeer.com"
+    ;;
+  denver)
+    host="dencorpvpn.intelepeer.com"
+    ;;
+esac
+
+port="10443"
+
+ofv="$(openfortivpn_bin)"
+if [[ -z "$ofv" ]]; then
+  echo "openfortivpn not found. Install with: brew install openfortivpn" >&2
+  exit 1
+fi
+
+IPVPN_ENV_PATH="$env_path" IPVPN_SUDO_PW_PATH="$sudo_pw_path" IPVPN_CONFIG_PATH="$config_path" \
+OPENFORTIVPN_HOST="$host" OPENFORTIVPN_PORT="$port" python3 <<'PY'
+from pathlib import Path
+import os
+
+env_file = Path(os.environ["IPVPN_ENV_PATH"]).expanduser()
+sudo_pw_path = Path(os.environ["IPVPN_SUDO_PW_PATH"])
+config_path = Path(os.environ["IPVPN_CONFIG_PATH"])
+
+vals = {}
+for line in env_file.read_text().splitlines():
+    if "=" in line and not line.lstrip().startswith("#"):
+        k, v = line.split("=", 1)
+        vals[k] = v
+
+host = os.environ["OPENFORTIVPN_HOST"]
+port = os.environ["OPENFORTIVPN_PORT"]
+
+sudo_pw_path.write_text(vals["SUDO_PASSWORD"])
+gateway_trusted_cert = "35a882b4c50ad6dd89fccfa6a945d64a338b01c54c01f2b432ff2021ce970579"
+
+config_path.write_text("\n".join([
+    f"host = {host}",
+    f"port = {port}",
+    f"username = {vals['FORTICLIENT_VPN_USER']}",
+    f"password = {vals['FORTICLIENT_VPN_PASSWORD']}",
+    f"trusted-cert = {gateway_trusted_cert}",
+    "set-routes = 1",
+    "set-dns = 0",
+    "pppd-use-peerdns = 1",
+]))
+PY
+
+chmod 600 "$sudo_pw_path" "$config_path"
+
+cmd=(/usr/bin/sudo -S -k "$ofv")
+if [[ "$verbose" == "1" ]]; then
+  cmd+=(-v)
+fi
+cmd+=(-c "$config_path")
+
+cleanup_sudo_pw() {
+  rm -f "$sudo_pw_path"
+}
+trap cleanup_sudo_pw EXIT
+
+if [[ "$foreground" == "1" ]]; then
+  "${cmd[@]}" < "$sudo_pw_path"
+  exit 0
+fi
+
+: > "$log_path"
+chmod 600 "$log_path"
+nohup "${cmd[@]}" < "$sudo_pw_path" >> "$log_path" 2>&1 &
+sleep 2
+cleanup_sudo_pw
+trap - EXIT
+
+echo "Started openfortivpn ($profile)."
+echo "Log: $log_path"
+echo "Keep config until disconnect: $config_path"
