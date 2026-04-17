@@ -40,4 +40,4 @@ Never echo or log `FORTICLIENT_VPN_PASSWORD`, `SUDO_PASSWORD`, or token values. 
 
 ## Canonical operational detail
 
-Read the Cursor skill shipped with **openfortivpntray**: `cursor/skills/intelepeer-fortivpn-auth/SKILL.md` (or install via intelepeer-vpn-cursor-pack).
+Read the Cursor skill shipped with **openfortivpntray**: `cursor/skills/intelepeer-fortivpn-auth/SKILL.md` (or run `./scripts/install.sh` from the repo).

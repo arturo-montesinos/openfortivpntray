@@ -3,6 +3,7 @@
 DerivedData/
 .DS_Store
 OpenFortiVPNTray.app/
+dist/
 
 # Secrets / local config (never commit)
 .env

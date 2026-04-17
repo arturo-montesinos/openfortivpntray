@@ -11,6 +11,21 @@ FortiClient / System Settings VPN status is **not** used (it can disagree with `
 - [openfortivpn](https://github.com/adrienverge/openfortivpn) — `brew install openfortivpn`
 - VPN credentials file (see below)
 
+## One-command setup (macOS)
+
+From a fresh clone:
+
+```bash
+git clone https://github.com/arturo-montesinos/openfortivpntray.git
+cd openfortivpntray
+chmod +x scripts/install.sh scripts/uninstall.sh
+./scripts/install.sh
+```
+
+Installs **`openfortivpn`** (Homebrew), copies **`ipvpn-*`** to **`~/.local/bin`**, prompts for **`~/.config/intelepeer-vpn/env`**, default site, Cursor rule/skill/slash commands, and optionally builds **OpenFortiVPNTray.app** to **`/Applications`**. Use **`./scripts/uninstall.sh`** to remove the installed helpers and Cursor files (not your env file).
+
+**Offline bundle:** from the repo root, run **`make pack`** → **`dist/openfortivpntray-0.1.0.tar.gz`** (adjust `VERSION=` as needed).
+
 ## VPN credentials and profile (no secrets in this repo)
 
 Create the config directory and an `env` file (mode `600`) with:
@@ -62,7 +77,7 @@ This repo ships agent guidance under **`cursor/`**:
   - **`/vpn-on`** — run `ipvpn-connect` (optional `dallas` / `denver` in the message)
   - **`/vpn-off`** — run `ipvpn-disconnect`
 
-Copy `cursor/rules/`, `cursor/skills/`, and `cursor/commands/` into `~/.cursor/` (same relative layout) or use the **[intelepeer-vpn-cursor-pack](https://github.com/arturo-montesinos/intelepeer-vpn-cursor-pack)** installer, which installs all of them.
+Copy `cursor/rules/`, `cursor/skills/`, and `cursor/commands/` into `~/.cursor/` (same relative layout), or run **`./scripts/install.sh`** to install them automatically.
 
 **Note:** Cursor maps `commands/foo.md` to **`/foo`**. There is no literal `/vpn on` file name; use **`/vpn`** and type **`on`** or **`off`** after it, or use **`/vpn-on`** / **`/vpn-off`** for one-click intents.
 
