@@ -129,6 +129,8 @@ Runs Dallas → disconnect → Denver → disconnect and verifies `ppp0` each ti
 
 ## Migrating from an older Hermes-based layout
 
+If you automate VPN via **Hermes**, use the paste-ready prompt in **[docs/HERMES-AGENT-MIGRATION.md](docs/HERMES-AGENT-MIGRATION.md)**.
+
 If you previously used `~/.hermes/.env` and `~/.hermes/bin/openfortivpn-*`:
 
 1. `mkdir -p ~/.config/intelepeer-vpn`
