@@ -29,15 +29,13 @@ struct TrayPopoverView: View {
 
     private func statusHeader(_ presentation: TunnelStatusPresentation) -> some View {
         HStack(spacing: 12) {
-            GlassEffectContainer {
-                Image(systemName: presentation.symbolName)
-                    .font(.system(size: 20, weight: .semibold))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(color(for: presentation.tone))
-                    .frame(width: 44, height: 44)
-                    .glassEffect(.regular, in: .circle)
-            }
-            .accessibilityHidden(true)
+            Image(systemName: presentation.symbolName)
+                .font(.system(size: 20, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(color(for: presentation.tone))
+                .frame(width: 44, height: 44)
+                .glassEffect(.regular, in: .circle)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(presentation.headline)
@@ -58,16 +56,23 @@ struct TrayPopoverView: View {
 
     @ViewBuilder
     private func primaryAction(_ presentation: TunnelStatusPresentation) -> some View {
+        let isConnecting = presentation.phase == .connecting
         VStack(spacing: 0) {
             if presentation.canDisconnect {
                 Button {
                     DisconnectService.disconnectVPN()
                 } label: {
-                    Label("Disconnect", systemImage: "bolt.slash.fill")
-                        .frame(maxWidth: .infinity)
+                    Label(
+                        isConnecting ? "Cancel" : "Disconnect",
+                        systemImage: isConnecting ? "xmark.circle.fill" : "bolt.slash.fill"
+                    )
+                    .frame(maxWidth: .infinity)
                 }
-                .tint(.red)
-                .accessibilityHint("Stops the openfortivpn tunnel")
+                .accessibilityHint(
+                    isConnecting
+                        ? "Stops the in-progress connection attempt"
+                        : "Stops the openfortivpn tunnel"
+                )
             } else {
                 Button {
                     NSApp.activate(ignoringOtherApps: true)
@@ -107,8 +112,6 @@ struct TrayPopoverView: View {
             return .green
         case .connecting:
             return .orange
-        case .error:
-            return .red
         case .idle, .unknown:
             return .secondary
         }

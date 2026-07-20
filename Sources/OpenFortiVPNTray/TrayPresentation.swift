@@ -7,7 +7,6 @@ enum StatusTone: Equatable {
     case connecting
     case idle
     case unknown
-    case error
 }
 
 /// Pure mapping from a `TunnelPhase` to user-facing status text, symbols, tone, and available

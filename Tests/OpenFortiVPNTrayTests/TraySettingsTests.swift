@@ -3,6 +3,8 @@ import Testing
 
 @testable import OpenFortiVPNTray
 
+// Serialized: these tests mutate the shared `UserDefaults.standard` polling-interval key.
+@Suite(.serialized)
 @MainActor
 struct TraySettingsTests {
     private let key = "pollingIntervalSeconds"

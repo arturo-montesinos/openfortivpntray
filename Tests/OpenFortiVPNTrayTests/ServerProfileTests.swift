@@ -3,6 +3,8 @@ import Testing
 
 @testable import OpenFortiVPNTray
 
+// Serialized: `selectionPersistsAndReloadsFromDisk` mutates the process-global `IPVPN_PROFILE_PATH`.
+@Suite(.serialized)
 struct ServerProfileTests {
     @Test func profileMetadata() {
         #expect(ServerProfile.dallas.displayName == "Dallas")

@@ -56,7 +56,7 @@ struct ConnectDialogView: View {
 
             Text("Stored profile: `\(ServerProfileStore.selectionFileURL.path)`")
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .textSelection(.enabled)
 
             HStack {

@@ -22,6 +22,14 @@ struct OpenFortiVPNTrayApp: App {
             TrayPopoverView(profileStore: profileStore, tunnelState: tunnelState)
         } label: {
             Image(systemName: tunnelState.iconName)
+                .accessibilityLabel("VPN status")
+                .accessibilityValue(
+                    tunnelState
+                        .presentation(
+                            connectedProfileName: profileStore.selectedProfile.displayName
+                        )
+                        .accessibilityValue
+                )
         }
         .menuBarExtraStyle(.window)
         Settings {

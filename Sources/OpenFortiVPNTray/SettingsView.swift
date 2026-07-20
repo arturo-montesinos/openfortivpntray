@@ -72,7 +72,7 @@ struct SettingsView: View {
                 "OpenFortiVPNTray watches the ppp0 interface for openfortivpn. Not affiliated with or endorsed by Fortinet®."
             )
             .font(.caption2)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

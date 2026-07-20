@@ -3,6 +3,8 @@ import Testing
 
 @testable import OpenFortiVPNTray
 
+// Serialized: `helperURLsRespectBinDirOverride` mutates the process-global `IPVPN_BIN_DIR`.
+@Suite(.serialized)
 struct VPNCommandServiceTests {
     @Test func sanitizeRemovesBlankLinesAndPasswordPrompt() {
         let raw = "Password:\n\nStarting Dallas\n   \nConnected\n"
