@@ -222,6 +222,7 @@ private enum ConnectDialogPresenter {
     static func bringWindowToFront() {
         NSApp.activate(ignoringOtherApps: true)
         applyToConnectWindows { window in
+            WindowPlacement.centerOnMainScreen(window)
             window.level = .floating
             window.collectionBehavior.insert(.moveToActiveSpace)
             window.makeKeyAndOrderFront(nil)

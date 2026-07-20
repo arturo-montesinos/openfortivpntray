@@ -140,6 +140,7 @@ private enum SettingsPreferencesPresenter {
     static func bringSettingsWindowToFront() {
         NSApp.activate(ignoringOtherApps: true)
         applyToSettingsWindows { window in
+            WindowPlacement.centerOnMainScreen(window)
             window.level = .floating
             window.collectionBehavior.insert(.moveToActiveSpace)
             window.makeKeyAndOrderFront(nil)
