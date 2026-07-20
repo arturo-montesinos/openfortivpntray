@@ -19,69 +19,16 @@ struct OpenFortiVPNTrayApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            TrayMenuContents(profileStore: profileStore, tunnelState: tunnelState)
+            TrayPopoverView(profileStore: profileStore, tunnelState: tunnelState)
         } label: {
             Image(systemName: tunnelState.iconName)
         }
+        .menuBarExtraStyle(.window)
         Settings {
             SettingsView(settings: settings)
         }
         Window("Connect OpenFortiVPN", id: ConnectDialogView.windowID) {
             ConnectDialogView(profileStore: profileStore, tunnelState: tunnelState)
-        }
-    }
-}
-
-private struct TrayMenuContents: View {
-    @ObservedObject var profileStore: ServerProfileStore
-    @ObservedObject var tunnelState: TunnelStateModel
-
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        Group {
-            Text(trayStatusHeader)
-                .textSelection(.disabled)
-            Divider()
-            Button("Connect VPN…") {
-                NSApp.activate(ignoringOtherApps: true)
-                openWindow(id: ConnectDialogView.windowID)
-            }
-            .disabled(!tunnelState.canConnect)
-            Button("Disconnect VPN") {
-                DisconnectService.disconnectVPN()
-            }
-            .disabled(!tunnelState.canDisconnect)
-            Divider()
-            if #available(macOS 14.0, *) {
-                SettingsLink {
-                    Text("Settings…")
-                }
-            } else {
-                Button("Settings…") {
-                    SettingsWindowOpener.showLegacy()
-                }
-            }
-            Divider()
-            Button("Quit OpenFortiVPN Tray") {
-                NSApplication.shared.terminate(nil)
-            }
-        }
-        .onAppear {
-            profileStore.refreshFromDisk()
-        }
-    }
-
-    private var trayStatusHeader: String {
-        switch tunnelState.phase {
-        case .unknown:
-            return "Checking VPN…"
-        case .disconnected:
-            return "Disconnected"
-        case .connecting:
-            return "Connecting…"
-        case .connected:
-            return "Connected (\(profileStore.selectedProfile.displayName))"
         }
     }
 }
@@ -95,17 +42,6 @@ private enum SingleInstanceGuard {
         guard let existing = others.first else { return }
         existing.activate(options: [.activateAllWindows])
         exit(0)
-    }
-}
-
-/// `sendAction(showSettingsWindow:)` is unreliable for `LSUIElement` menu bar apps; SwiftUI's `SettingsLink` / `openSettings` handle it on macOS 14+.
-private enum SettingsWindowOpener {
-    @MainActor
-    static func showLegacy() {
-        let app = NSApplication.shared
-        app.setActivationPolicy(.regular)
-        app.activate(ignoringOtherApps: true)
-        _ = app.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
     }
 }
 
@@ -126,17 +62,18 @@ final class TunnelStateModel: ObservableObject {
         phase == .connected || phase == .connecting
     }
 
+    /// Presentation for surfaces that do not know the connected gateway (e.g. the menu bar icon).
+    var presentation: TunnelStatusPresentation {
+        TunnelStatusPresentation(phase: phase)
+    }
+
+    /// Presentation including the connected gateway name for the status header.
+    func presentation(connectedProfileName: String) -> TunnelStatusPresentation {
+        TunnelStatusPresentation(phase: phase, connectedProfileName: connectedProfileName)
+    }
+
     var iconName: String {
-        switch phase {
-        case .unknown:
-            return "questionmark.circle"
-        case .disconnected:
-            return "lock.open"
-        case .connecting:
-            return "arrow.trianglehead.2.clockwise.rotate.90.circle"
-        case .connected:
-            return "lock.fill"
-        }
+        presentation.symbolName
     }
 
     private let settings: TraySettings

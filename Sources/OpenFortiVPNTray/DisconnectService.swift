@@ -25,7 +25,8 @@ enum DisconnectService {
             switch runResult {
             case let .failure(error):
                 await MainActor.run {
-                    showAlert(title: "Could not disconnect VPN", message: error.localizedDescription)
+                    showAlert(
+                        title: "Could not disconnect VPN", message: error.localizedDescription)
                 }
             case .success:
                 await MainActor.run {

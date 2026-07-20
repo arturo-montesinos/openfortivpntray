@@ -12,7 +12,10 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             Form {
                 Section("Monitoring") {
-                    Stepper(value: $settings.pollingIntervalSeconds, in: TraySettings.pollingIntervalRange, step: 1) {
+                    Stepper(
+                        value: $settings.pollingIntervalSeconds,
+                        in: TraySettings.pollingIntervalRange, step: 1
+                    ) {
                         Text("Poll every \(Int(settings.pollingIntervalSeconds)) seconds")
                     }
                     Text("How often the menu bar icon checks whether the ppp0 interface is up.")
@@ -45,12 +48,15 @@ struct SettingsView: View {
         .onDisappear {
             SettingsPreferencesPresenter.resetSettingsWindowLevel()
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {
+            notification in
             guard let window = notification.object as? NSWindow else { return }
             guard window.title.contains("Settings") else { return }
             SettingsPreferencesPresenter.orderFront(window)
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+        .onReceive(
+            NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+        ) { _ in
             Task { @MainActor in
                 launchAtLogin = LoginItemService.isLaunchAtLoginEnabled()
             }
@@ -74,8 +80,10 @@ struct SettingsView: View {
 
     private static var versionLine: String {
         let bundle = Bundle.main
-        let name = (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "OpenFortiVPNTray"
-        let version = (bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "?"
+        let name =
+            (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "OpenFortiVPNTray"
+        let version =
+            (bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "?"
         let build = (bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "?"
         return "\(name) \(version) (\(build))"
     }
@@ -98,9 +106,11 @@ struct SettingsView: View {
                 .foregroundStyle(.red)
         }
         if LoginItemService.currentStatus() == .requiresApproval {
-            Text("Approve this app under System Settings → General → Login Items before it can open at login.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(
+                "Approve this app under System Settings → General → Login Items before it can open at login."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
     }
 

@@ -18,10 +18,12 @@ struct ConnectDialogView: View {
             Text("Connect OpenFortiVPN")
                 .font(.headline)
 
-            Text("Choose the FortiVPN server. Your selection is saved to ~/.config/intelepeer-vpn/profile for the ipvpn-* helpers.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "Choose the FortiVPN server. Your selection is saved to ~/.config/intelepeer-vpn/profile for the ipvpn-* helpers."
+            )
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
 
             Picker("Server", selection: profileBinding) {
                 ForEach(ServerProfile.allCases) { profile in
@@ -34,10 +36,15 @@ struct ConnectDialogView: View {
             if isConnecting {
                 HStack(spacing: 10) {
                     ProgressView()
+                        .controlSize(.small)
                     Text(statusMessage)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .glassEffect(.regular, in: .capsule)
+                .accessibilityElement(children: .combine)
             } else if let errorMessage {
                 Text(errorMessage)
                     .font(.callout)
@@ -58,13 +65,16 @@ struct ConnectDialogView: View {
                     cancelOrClose()
                 }
                 .keyboardShortcut(.cancelAction)
+                .buttonStyle(.glass)
 
                 Button("Connect") {
                     beginConnection()
                 }
                 .keyboardShortcut(.defaultAction)
+                .buttonStyle(.glassProminent)
                 .disabled(isConnecting || tunnelState.phase == .connected)
             }
+            .controlSize(.large)
         }
         .padding(18)
         .frame(width: 360)
@@ -75,7 +85,8 @@ struct ConnectDialogView: View {
             connectTask?.cancel()
             ConnectDialogPresenter.resetWindowLevel()
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {
+            notification in
             guard let window = notification.object as? NSWindow else { return }
             guard window.title.contains(ConnectDialogPresenter.titleSubstring) else { return }
             ConnectDialogPresenter.orderFront(window)
@@ -178,7 +189,8 @@ struct ConnectDialogView: View {
 
             let phase = await MainActor.run {
                 tunnelState.refreshNow()
-                let secondsRemaining = max(0, Int(deadline.timeIntervalSinceNow.rounded(.towardZero)))
+                let secondsRemaining = max(
+                    0, Int(deadline.timeIntervalSinceNow.rounded(.towardZero)))
                 statusMessage = "Waiting for ppp0… \(secondsRemaining)s remaining."
                 return tunnelState.phase
             }
@@ -192,7 +204,8 @@ struct ConnectDialogView: View {
                 }
                 return
             case .disconnected:
-                throw VPNCommandError.commandFailed("The VPN process exited before the tunnel came up.")
+                throw VPNCommandError.commandFailed(
+                    "The VPN process exited before the tunnel came up.")
             case .unknown, .connecting:
                 continue
             }

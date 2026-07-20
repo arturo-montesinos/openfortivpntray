@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "OpenFortiVPNTray",
-    platforms: [.macOS(.v13)],
+    platforms: [.macOS("26.0")],
     products: [
         .executable(name: "OpenFortiVPNTray", targets: ["OpenFortiVPNTray"]),
     ],
@@ -11,6 +11,11 @@ let package = Package(
         .executableTarget(
             name: "OpenFortiVPNTray",
             path: "Sources/OpenFortiVPNTray"
+        ),
+        .testTarget(
+            name: "OpenFortiVPNTrayTests",
+            dependencies: ["OpenFortiVPNTray"],
+            path: "Tests/OpenFortiVPNTrayTests"
         ),
     ]
 )

@@ -2,12 +2,14 @@
 
 A lightweight macOS menu bar app that shows whether the **openfortivpn** tunnel is up by checking the **`ppp0`** interface (`getifaddrs`). It offers **Connect VPN…** with a Dallas/Denver picker and **Disconnect VPN**, driven by helper scripts **`ipvpn-connect`** and **`ipvpn-disconnect`**.
 
+The menu bar surface is a compact **Liquid Glass** popover (macOS 26 "Tahoe" design): a status header with a semantic state icon, a single primary action, and Settings / Quit beneath. It adopts the system light/dark appearance and supports keyboard, VoiceOver, Increase Contrast, and Reduce Transparency.
+
 FortiClient / System Settings VPN status is **not** used (it can disagree with `openfortivpn`).
 
 ## Requirements
 
-- macOS 13 or later
-- Xcode 15+ or Swift 5.9+ toolchain (`swift build`) if you build from source
+- macOS 26 (Tahoe) or later
+- Xcode 26+ or a Swift 6.x toolchain (`swift build`) if you build from source
 - [openfortivpn](https://github.com/adrienverge/openfortivpn) — `brew install openfortivpn`
 - VPN credentials file (see below)
 
@@ -110,6 +112,34 @@ swift build -c release
 2. Choose the **OpenFortiVPNTray** executable scheme, then **Product → Run** (⌘R).
 
 Use **Product → Build** (⌘B) for a standard debug build. For a distributable `.app`, prefer `./scripts/build-app.sh` so `Info.plist` (including `LSUIElement`) is applied.
+
+## Development
+
+Common tasks are exposed via `make` and `scripts/`:
+
+| Command | Purpose |
+|---------|---------|
+| `make test` | Run the unit test suite (`scripts/swift-test.sh`) |
+| `make lint` | Fail if Swift sources are not formatted (`swift-format`) |
+| `make format` | Format Swift sources in place |
+| `make build` | Release build |
+| `make check` | Full local gate: format lint, `bash -n`, `plutil`, tests, release build |
+
+`make check` never touches the live VPN (it does not run `ipvpn-connect` / `ipvpn-disconnect`).
+
+Tests use Apple's [swift-testing](https://developer.apple.com/documentation/testing) framework. When only the **Command Line Tools** are installed (no full Xcode), `scripts/swift-test.sh` automatically adds the `Testing.framework` search/runtime paths so `swift test` works; with full Xcode it runs plain `swift test`.
+
+### Project context
+
+- [`PRODUCT.md`](PRODUCT.md) — users, purpose, brand, design principles, accessibility
+- [`DESIGN.md`](DESIGN.md) — theme, color, typography, iconography, and Liquid Glass usage rules
+
+### Adversarial reviewers
+
+Two project-local, read-only Cursor reviewers live under `.cursor/agents/`:
+
+- **`macos-ui-reviewer`** — Apple HIG alignment, Liquid Glass restraint, SwiftUI/AppKit behavior, and accessibility
+- **`vpn-security-reviewer`** — subprocess/helper trust boundaries, credential and output handling, privilege and networking risks
 
 ## Settings
 

@@ -83,7 +83,8 @@ final class ServerProfileStore: ObservableObject {
     private func persistSelection(_ profile: ServerProfile) throws {
         let directoryURL = Self.selectionFileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-        try "\(profile.rawValue)\n".write(to: Self.selectionFileURL, atomically: true, encoding: .utf8)
+        try "\(profile.rawValue)\n".write(
+            to: Self.selectionFileURL, atomically: true, encoding: .utf8)
     }
 
     private static func loadStoredProfile() -> ServerProfile? {

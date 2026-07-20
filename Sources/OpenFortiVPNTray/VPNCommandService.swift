@@ -13,7 +13,8 @@ enum VPNCommandError: LocalizedError {
 }
 
 enum VPNCommandService {
-    private static var helperBinDirectoryURL: URL {
+    /// Resolves `~/.local/bin` unless overridden by `IPVPN_BIN_DIR`. Internal for testing.
+    static var helperBinDirectoryURL: URL {
         if let dir = ProcessInfo.processInfo.environment["IPVPN_BIN_DIR"], !dir.isEmpty {
             URL(fileURLWithPath: (dir as NSString).expandingTildeInPath, isDirectory: true)
         } else {
@@ -22,11 +23,11 @@ enum VPNCommandService {
         }
     }
 
-    private static var connectHelperURL: URL {
+    static var connectHelperURL: URL {
         helperBinDirectoryURL.appendingPathComponent("ipvpn-connect", isDirectory: false)
     }
 
-    private static var disconnectHelperURL: URL {
+    static var disconnectHelperURL: URL {
         helperBinDirectoryURL.appendingPathComponent("ipvpn-disconnect", isDirectory: false)
     }
 
@@ -38,12 +39,19 @@ enum VPNCommandService {
         _ = try runHelper(at: disconnectHelperURL, arguments: [])
     }
 
-    private static func runHelper(at url: URL, arguments: [String]) throws -> String {
+    /// Validates that a helper exists and is executable, returning it or throwing a helpful error.
+    /// Internal so tests can exercise the trust check without spawning a process.
+    static func validatedHelperURL(_ url: URL) throws -> URL {
         guard FileManager.default.isExecutableFile(atPath: url.path) else {
             throw VPNCommandError.helperMissing(
                 "Missing helper script: \(url.path). Install scripts from this repo to ~/.local/bin (see README)."
             )
         }
+        return url
+    }
+
+    private static func runHelper(at url: URL, arguments: [String]) throws -> String {
+        _ = try validatedHelperURL(url)
 
         let process = Process()
         process.executableURL = url
@@ -64,14 +72,18 @@ enum VPNCommandService {
         let sanitized = sanitize(output)
 
         guard process.terminationStatus == 0 else {
-            let detail = sanitized.isEmpty ? "Helper exited with code \(process.terminationStatus)." : sanitized
+            let detail =
+                sanitized.isEmpty
+                ? "Helper exited with code \(process.terminationStatus)." : sanitized
             throw VPNCommandError.commandFailed(detail)
         }
 
         return sanitized
     }
 
-    private static func sanitize(_ output: String) -> String {
+    /// Strips blank lines and interactive `Password:` prompts from helper output so no secret
+    /// material or noise reaches the UI. Internal for testing.
+    static func sanitize(_ output: String) -> String {
         output
             .split(separator: "\n")
             .map(String.init)
